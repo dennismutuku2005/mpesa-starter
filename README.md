@@ -2,6 +2,8 @@
 
 Complete integration documentation for initiating M-Pesa STK Push payments and checking transaction status.
 
+> ⚠️ **For testing and educational purposes only.** This API is not intended for production use. Do not process real customer payments against this endpoint without your own production-grade M-Pesa Daraja integration, proper credential management, and security review.
+
 ## Table of Contents
 
 - [Overview](#overview)
@@ -45,9 +47,14 @@ This API wraps Safaricom's M-Pesa STK Push flow into two simple endpoints:
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|--------------|
-| `name` | `string` | Yes | — | Customer's full name (used as account reference) |
+| `name` | `string` | Yes | — | Customer's full name |
 | `phone` | `string` | Yes | — | Customer's phone number (see supported formats below) |
 | `amount` | `integer` | No | `1` | Amount in KES (minimum 1) |
+| `paymentType` | `string` | Yes | — | `"paybill"` or `"till"` |
+| `partyB` | `string` | Yes | — | Receiving shortcode (passed by the caller) |
+| `accountReference` | `string` | Conditional | — | Required for Paybill, optional for Till |
+
+> **Note:** the merchant shortcode is fixed as `5677188` (primary `BusinessShortCode`) and is not passed in the request. `partyB` is the *receiving* shortcode you pass — for Paybill this is typically the same fixed shortcode; for Till (BuyGoods) it's the till number.
 
 ### Supported Phone Formats
 
@@ -60,18 +67,34 @@ This API wraps Safaricom's M-Pesa STK Push flow into two simple endpoints:
 
 ### Example Requests
 
-**cURL**
+**💳 Paybill Payment (cURL)**
 ```bash
 curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Brian Otieno",
     "phone": "0712345678",
-    "amount": 100
+    "amount": 100,
+    "paymentType": "paybill",
+    "partyB": "5677188",
+    "accountReference": "INV-2024-001"
   }'
 ```
 
-**JavaScript (fetch)**
+**🏪 Till Payment / BusinessBuyGoods (cURL)**
+```bash
+curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Brian Otieno",
+    "phone": "0712345678",
+    "amount": 100,
+    "paymentType": "till",
+    "partyB": "123456"
+  }'
+```
+
+**JavaScript (fetch) — Paybill**
 ```javascript
 fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
   method: 'POST',
@@ -80,6 +103,26 @@ fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
     name: 'Brian Otieno',
     phone: '0712345678',
     amount: 100,
+    paymentType: 'paybill',
+    partyB: '5677188',
+    accountReference: 'INV-2024-001',
+  }),
+})
+  .then((response) => response.json())
+  .then((data) => console.log(data));
+```
+
+**JavaScript (fetch) — Till**
+```javascript
+fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: 'Brian Otieno',
+    phone: '0712345678',
+    amount: 100,
+    paymentType: 'till',
+    partyB: '123456',
   }),
 })
   .then((response) => response.json())
@@ -235,12 +278,15 @@ class MpesaPayment {
   }
 
   // Step 1: Initiate payment
-  async initiatePayment(name, phone, amount = 1) {
+  async initiatePayment(name, phone, amount = 1, paymentType = 'paybill', partyB = '5677188', accountReference = '') {
     try {
+      const body = { name, phone, amount, paymentType, partyB };
+      if (accountReference) body.accountReference = accountReference;
+
       const response = await fetch(`${this.baseUrl}/stkpush.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, amount }),
+        body: JSON.stringify(body),
       });
 
       const data = await response.json();
@@ -330,7 +376,14 @@ class MpesaPayment {
 async function processPayment() {
   const payment = new MpesaPayment('https://tuk.onenetwork-system.com/mpesa/v1');
 
-  const initiationResult = await payment.initiatePayment('Brian Otieno', '0712345678', 100);
+  const initiationResult = await payment.initiatePayment(
+    'Brian Otieno',
+    '0712345678',
+    100,
+    'paybill',
+    '5677188',
+    'INV-2024-001'
+  );
 
   if (!initiationResult.success) {
     console.error('Initiation failed:', initiationResult.error);
@@ -378,6 +431,9 @@ export function MpesaPaymentComponent() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState(100);
+  const [paymentType, setPaymentType] = useState<'paybill' | 'till'>('paybill');
+  const [partyB, setPartyB] = useState('5677188');
+  const [accountReference, setAccountReference] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'failed'>('idle');
   const [checkoutId, setCheckoutId] = useState('');
@@ -385,13 +441,18 @@ export function MpesaPaymentComponent() {
   const initiatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!name || !phone) {
+    if (!name || !phone || !partyB) {
       toast.error('Please fill in all fields');
       return;
     }
 
     if (amount < 1) {
       toast.error('Amount must be at least 1 KES');
+      return;
+    }
+
+    if (paymentType === 'paybill' && !accountReference) {
+      toast.error('Account reference is required for Paybill payments');
       return;
     }
 
@@ -402,7 +463,14 @@ export function MpesaPaymentComponent() {
       const initResponse = await fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, amount }),
+        body: JSON.stringify({
+          name,
+          phone,
+          amount,
+          paymentType,
+          partyB,
+          ...(paymentType === 'paybill' ? { accountReference } : {}),
+        }),
       });
 
       const initData = await initResponse.json();
@@ -550,6 +618,49 @@ export function MpesaPaymentComponent() {
           />
         </div>
 
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Payment Type</label>
+          <select
+            value={paymentType}
+            onChange={(e) => setPaymentType(e.target.value as 'paybill' | 'till')}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            disabled={isLoading}
+          >
+            <option value="paybill">Paybill</option>
+            <option value="till">Till (BuyGoods)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            {paymentType === 'paybill' ? 'Paybill Shortcode (partyB)' : 'Till Number (partyB)'}
+          </label>
+          <input
+            type="text"
+            value={partyB}
+            onChange={(e) => setPartyB(e.target.value)}
+            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            placeholder={paymentType === 'paybill' ? '5677188' : '123456'}
+            required
+            disabled={isLoading}
+          />
+        </div>
+
+        {paymentType === 'paybill' && (
+          <div>
+            <label className="block text-sm font-medium text-gray-700">Account Reference</label>
+            <input
+              type="text"
+              value={accountReference}
+              onChange={(e) => setAccountReference(e.target.value)}
+              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              placeholder="INV-2024-001"
+              required
+              disabled={isLoading}
+            />
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={isLoading || status === 'pending'}
@@ -581,5 +692,4 @@ export function MpesaPaymentComponent() {
 4. Customer enters PIN
 5. Query Status (pending → success/failure)
 6. Display result to user
-```#   m p e s a - s t a r t e r  
- 
+```
