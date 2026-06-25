@@ -54,7 +54,7 @@ This API wraps Safaricom's M-Pesa STK Push flow into two simple endpoints:
 | `partyB` | `string` | Yes | — | Receiving shortcode (passed by the caller) |
 | `accountReference` | `string` | Conditional | — | Required for Paybill, optional for Till |
 
-> **Note:** the merchant shortcode is fixed as `5677188` (primary `BusinessShortCode`) and is not passed in the request. `partyB` is the *receiving* shortcode you pass — for Paybill this is typically the same fixed shortcode; for Till (BuyGoods) it's the till number.
+> **Note:** the merchant shortcode is fixed as `1111111` (primary `BusinessShortCode`) and is not passed in the request. `partyB` is the *receiving* shortcode you pass — for Paybill this is typically the same fixed shortcode; for Till (BuyGoods) it's the till number.
 
 ### Supported Phone Formats
 
@@ -76,7 +76,7 @@ curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
     "phone": "0712345678",
     "amount": 100,
     "paymentType": "paybill",
-    "partyB": "5677188",
+    "partyB": "1111111",
     "accountReference": "INV-2024-001"
   }'
 ```
@@ -104,7 +104,7 @@ fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
     phone: '0712345678',
     amount: 100,
     paymentType: 'paybill',
-    partyB: '5677188',
+    partyB: '1111111',
     accountReference: 'INV-2024-001',
   }),
 })
@@ -278,7 +278,7 @@ class MpesaPayment {
   }
 
   // Step 1: Initiate payment
-  async initiatePayment(name, phone, amount = 1, paymentType = 'paybill', partyB = '5677188', accountReference = '') {
+  async initiatePayment(name, phone, amount = 1, paymentType = 'paybill', partyB = '1111111', accountReference = '') {
     try {
       const body = { name, phone, amount, paymentType, partyB };
       if (accountReference) body.accountReference = accountReference;
@@ -381,7 +381,7 @@ async function processPayment() {
     '0712345678',
     100,
     'paybill',
-    '5677188',
+    '1111111',
     'INV-2024-001'
   );
 
@@ -432,7 +432,7 @@ export function MpesaPaymentComponent() {
   const [phone, setPhone] = useState('');
   const [amount, setAmount] = useState(100);
   const [paymentType, setPaymentType] = useState<'paybill' | 'till'>('paybill');
-  const [partyB, setPartyB] = useState('5677188');
+  const [partyB, setPartyB] = useState('1111111');
   const [accountReference, setAccountReference] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [status, setStatus] = useState<'idle' | 'pending' | 'success' | 'failed'>('idle');
@@ -640,7 +640,7 @@ export function MpesaPaymentComponent() {
             value={partyB}
             onChange={(e) => setPartyB(e.target.value)}
             className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            placeholder={paymentType === 'paybill' ? '5677188' : '123456'}
+            placeholder={paymentType === 'paybill' ? '1111111' : '123456'}
             required
             disabled={isLoading}
           />
