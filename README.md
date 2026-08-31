@@ -2,7 +2,7 @@
 
 Complete integration documentation for initiating M-Pesa STK Push payments and checking transaction status.
 
-> ⚠️ **For testing and educational purposes only.** This API is not intended for production use. Do not process real customer payments against this endpoint without your own production-grade M-Pesa Daraja integration, proper credential management, and security review.
+> **For testing and educational purposes only.** This API is not intended for production use. Do not process real customer payments against this endpoint without your own production-grade M-Pesa Daraja integration, proper credential management, and security review.
 
 ## Table of Contents
 
@@ -12,6 +12,7 @@ Complete integration documentation for initiating M-Pesa STK Push payments and c
 - [3. Integration Example (Vanilla JS)](#3-integration-example-vanilla-js)
 - [4. React / Next.js Component](#4-react--nextjs-component)
 - [5. Summary](#5-summary)
+- [License](#license)
 
 ## Overview
 
@@ -67,7 +68,7 @@ This API wraps Safaricom's M-Pesa STK Push flow into two simple endpoints:
 
 ### Example Requests
 
-**💳 Paybill Payment (cURL)**
+**Paybill Payment (cURL)**
 ```bash
 curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
   -H "Content-Type: application/json" \
@@ -81,7 +82,7 @@ curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
   }'
 ```
 
-**🏪 Till Payment / BusinessBuyGoods (cURL)**
+**Till Payment / BusinessBuyGoods (cURL)**
 ```bash
 curl -X POST https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php \
   -H "Content-Type: application/json" \
@@ -131,7 +132,7 @@ fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
 
 ### Responses
 
-**✅ Success — payment initiated**
+**Success — payment initiated**
 ```json
 {
   "status": "success",
@@ -146,7 +147,7 @@ fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
 }
 ```
 
-**❌ Error — invalid phone**
+**Error — invalid phone**
 ```json
 {
   "status": "error",
@@ -154,7 +155,7 @@ fetch('https://tuk.onenetwork-system.com/mpesa/v1/stkpush.php', {
 }
 ```
 
-**❌ Error — invalid amount**
+**Error — invalid amount**
 ```json
 {
   "status": "error",
@@ -217,7 +218,7 @@ print(response.json())
 
 ### Responses
 
-**⏳ Pending — no action taken yet**
+**Pending — no action taken yet**
 ```json
 {
   "status": "pending",
@@ -230,7 +231,7 @@ print(response.json())
 }
 ```
 
-**✅ Success — payment completed**
+**Success — payment completed**
 ```json
 {
   "status": "success",
@@ -243,7 +244,7 @@ print(response.json())
 }
 ```
 
-**❌ Failure — payment failed**
+**Failure — payment failed**
 ```json
 {
   "status": "failure",
@@ -256,7 +257,7 @@ print(response.json())
 }
 ```
 
-**❌ Error — missing field**
+**Error — missing field**
 ```json
 {
   "status": "error",
@@ -693,3 +694,9 @@ export function MpesaPaymentComponent() {
 5. Query Status (pending → success/failure)
 6. Display result to user
 ```
+
+---
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
